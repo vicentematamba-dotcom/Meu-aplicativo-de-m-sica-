@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<title>VibeStream - Media Player</title>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --primary: #6C63FF;
+  --primary-dark: #5a52e0;
+  --bg-dark: #0a0a0a;
+  --bg-card: #121212;
+  --bg-surface: #1a1a1a;
+  --text: #ffffff;
+  --text-secondary: #a0a0a0;
+  --gradient: linear-gradient(135deg, #6C63FF 0%, #FF6584 100%);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg-dark);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 20px;
+  padding-bottom: 30px;
+}
+
+.app {
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* Tela de permissão inicial */
+.permission-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-dark);
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  flex-direction: column;
+}
+
+.permission-card {
+  background: var(--bg-card);
+  border-radius: 40px;
+  padding: 40px 30px;
+  text-align: center;
+  max-width: 350px;
+  width: 100%;
+  border: 1px solid rgba(108, 99, 255, 0.3);
+  animation: fadeInUp 0.5s ease;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.permission-card svg {
+  width: 80px;
+  height: 80px;
+  stroke: var(--primary);
+  margin-bottom: 20px;
+}
+
+.permission-card h2 {
+  font-size: 1.5rem;
+  margin-bottom: 10px;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.permission-card p {
+  color: var(--text-secondary);
+  margin-bottom: 25px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.permission-btn {
+  background: var(--gradient);
+  border: none;
+  padding: 16px 30px;
+  border-radius: 50px;
+  color: white;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  width: 100%;
+  transition: transform 0.1s;
+}
+
+.permission-btn:active {
+  transform: scale(0.97);
+}
+
+.permission-note {
+  margin-top: 20px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Conteúdo principal (inicialmente escondido) */
+.main-content {
+  display: none;
+}
+
+.main-content.show {
+  display: block;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 25px;
+}
+
+.logo h1 {
+  font-size: 1.6rem;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.time {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: rgba(108, 99, 255, 0.15);
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+
+.stats-bar {
+  background: var(--bg-surface);
+  border-radius: 20px;
+  padding: 12px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-around;
+  border: 1px solid rgba(108, 99, 255, 0.2);
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-number {
+  font-size: 1.3rem;
+  font-weight: bold;
+  color: var(--primary);
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px;
+  background: var(--bg-surface);
+  border: none;
+  color: var(--text-secondary);
+  border-radius: 30px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+
+.tab.active {
+  background: var(--gradient);
+  color: white;
+}
+
+.search-box {
+  margin-bottom: 15px;
+}
+
+#searchInput {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 30px;
+  border: 1px solid rgba(108, 99, 255, 0.3);
+  background: var(--bg-surface);
+  color: white;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.media-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.media-item {
+  background: var(--bg-surface);
+  margin: 6px 0;
+  padding: 12px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+
+.media-item:active {
+  transform: scale(0.98);
+  background: rgba(108, 99, 255, 0.2);
+}
+
+.media-icon {
+  width: 40px;
+  height: 40px;
+  background: rgba(108, 99, 255, 0.2);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.media-info {
+  flex: 1;
+}
+
+.media-title {
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-artist {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.media-duration {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+/* Mini Player */
+.floating-player {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  left: 20px;
+  background: var(--bg-card);
+  border-radius: 60px;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(108, 99, 255, 0.3);
+  box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+  z-index: 1000;
+  display: none;
+  cursor: grab;
+}
+
+.floating-player:active {
+  cursor: grabbing;
+}
+
+.mini-content {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  gap: 10px;
+}
+
+.mini-thumb {
+  width: 45px;
+  height: 45px;
+  background: var(--gradient);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.mini-info {
+  flex: 1;
+  overflow: hidden;
+}
+
+.mini-title {
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-artist {
+  font-size: 0.65rem;
+  color: var(--primary);
+}
+
+.mini-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.mini-controls button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: white;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-player {
+  color: #888;
+  font-size: 16px;
+}
+
+.expand-btn {
+  position: absolute;
+  top: -8px;
+  right: 10px;
+  background: var(--primary);
+  border: none;
+  color: white;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+/* Player Expandido */
+.expanded-player {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(10,10,10,0.98);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.expanded-card {
+  background: var(--bg-card);
+  border-radius: 40px;
+  padding: 30px 25px;
+  text-align: center;
+  width: 100%;
+  max-width: 350px;
+  position: relative;
+}
+
+.close-expanded {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  background: rgba(255,255,255,0.1);
+  border: none;
+  color: white;
+  font-size: 20px;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.expanded-art {
+  width: 180px;
+  height: 180px;
+  margin: 20px auto;
+  background: var(--gradient);
+  border-radius: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60px;
+}
+
+.expanded-title {
+  font-size: 1.2rem;
+  margin: 10px 0;
+}
+
+.expanded-artist {
+  color: var(--primary);
+  font-size: 0.8rem;
+  margin-bottom: 20px;
+}
+
+.progress-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 15px 0;
+}
+
+#exp-progress, #mini-progress {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.2);
+  -webkit-appearance: none;
+}
+
+#exp-progress::-webkit-slider-thumb, #mini-progress::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--primary);
+  cursor: pointer;
+}
+
+.exp-controls {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin: 20px 0;
+}
+
+.exp-controls button {
+  background: var(--primary);
+  border: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 20px;
+  color: white;
+}
+
+.exp-play {
+  width: 65px;
+  height: 65px;
+  background: var(--gradient);
+  font-size: 28px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.notification {
+  position: fixed;
+  bottom: 100px;
+  left: 20px;
+  right: 20px;
+  background: var(--primary);
+  color: white;
+  padding: 12px;
+  border-radius: 30px;
+  text-align: center;
+  z-index: 1500;
+  animation: fadeUp 0.3s ease;
+  font-size: 0.8rem;
+}
+
+@keyframes fadeUp {
+  from { transform: translateY(50px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- TELA DE PERMISSÃO INICIAL -->
+<div id="permissionScreen" class="permission-screen">
+  <div class="permission-card">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M4 4h16v16H4zM9 9h6v6H9zM4 4l6 6M20 4l-6 6M4 20l6-6M20 20l-6-6"/>
+      <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+    </svg>
+    <h2>Acesso ao Armazenamento</h2>
+    <p>O VibeStream precisa acessar suas músicas e vídeos para funcionar. As permissões são usadas apenas para ler seus arquivos de mídia.</p>
+    <button class="permission-btn" id="requestPermissionBtn">
+      📁 CONCEDER PERMISSÃO
+    </button>
+    <div class="permission-note">🔒 Suas mídias ficam apenas no seu dispositivo. Nenhum dado é enviado para a internet.</div>
+  </div>
+</div>
+
+<!-- CONTEÚDO PRINCIPAL (aparece após permissão) -->
+<div id="mainContent" class="main-content">
+  <div class="app">
+    <div class="header">
+      <div class="logo">
+        <h1>🎵 VibeStream</h1>
+      </div>
+      <span id="time" class="time">--:--</span>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-number" id="musicCount">0</div>
+        <div class="stat-label">Músicas</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number" id="videoCount">0</div>
+        <div class="stat-label">Vídeos</div>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="🔍 Pesquisar..." onkeyup="searchMedia(this.value)">
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('music')">🎵 Músicas</button>
+      <button class="tab" onclick="switchTab('video')">🎬 Vídeos</button>
+    </div>
+
+    <div id="musicList" class="media-list"></div>
+    <div id="videoList" class="media-list" style="display: none;"></div>
+  </div>
+</div>
+
+<!-- MINI PLAYER -->
+<div id="floatingPlayer" class="floating-player" style="display: none;">
+  <div class="expand-btn" onclick="expandPlayer()">⤢</div>
+  <div class="mini-content" id="dragHandle">
+    <div class="mini-thumb" id="miniThumb">🎵</div>
+    <div class="mini-info">
+      <div class="mini-title" id="miniTitle">Nenhuma</div>
+      <div class="mini-artist" id="miniArtist">Selecione uma música</div>
+      <input type="range" id="mini-progress" value="0" step="1" style="width: 100%; margin-top: 4px;">
+    </div>
+    <div class="mini-controls">
+      <button onclick="event.stopPropagation(); prevTrack()">⏮</button>
+      <button onclick="event.stopPropagation(); togglePlay()" id="miniPlayBtn">▶</button>
+      <button onclick="event.stopPropagation(); nextTrack()">⏭</button>
+      <button class="close-player" onclick="event.stopPropagation(); closePlayer()">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DADOS ====================
+let musicas = [];
+let videos = [];
+let currentMedia = null;
+let currentType = 'music';
+let currentIndex = 0;
+let isPlaying = false;
+let audio = new Audio();
+
+// ==================== PERMISSÃO ====================
+function showMsg(msg, cor = '#6C63FF') {
+  const n = document.createElement('div');
+  n.className = 'notification';
+  n.textContent = msg;
+  n.style.background = `linear-gradient(135deg, ${cor}, ${cor})`;
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 2000);
+}
+
+// Função para solicitar permissão e ler arquivos
+function requestPermissionAndReadFiles() {
+  const btn = document.getElementById('requestPermissionBtn');
+  btn.innerHTML = '<span class="loading-spinner"></span> Aguardando seleção...';
+  btn.disabled = true;
+  
+  // Verificar se é Android e se tem a API de arquivos
+  if (navigator.userAgent.toLowerCase().includes('android')) {
+    showMsg('📱 Selecione suas pastas de Música e Vídeos. Toque em "Permitir" quando solicitado.', '#6C63FF');
+  }
+  
+  // Criar input para selecionar arquivos
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'audio/*,video/*';
+  input.multiple = true;
+  
+  input.onchange = async (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length === 0) {
+      btn.innerHTML = '📁 CONCEDER PERMISSÃO';
+      btn.disabled = false;
+      showMsg('❌ Nenhum arquivo selecionado. Tente novamente.', '#FF6584');
+      return;
+    }
+    
+    btn.innerHTML = '<span class="loading-spinner"></span> Processando arquivos...';
+    
+    musicas = [];
+    videos = [];
+    
+    for (const file of files) {
+      const url = URL.createObjectURL(file);
+      
+      if (file.type.startsWith('audio/')) {
+        const duration = await getDuration(file);
+        musicas.push({
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          artist: 'Meu Telefone',
+          src: url,
+          duration: duration
+        });
+      } else if (file.type.startsWith('video/')) {
+        videos.push({
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          artist: 'Meu Vídeo',
+          src: url,
+          duration: '0:00'
+        });
+      }
+    }
+    
+    // Salvar em cache
+    localStorage.setItem('vibestream_musics', JSON.stringify(musicas.map(m => ({ title: m.title, artist: m.artist, src: m.src, duration: m.duration }))));
+    localStorage.setItem('vibestream_videos', JSON.stringify(videos.map(v => ({ title: v.title, artist: v.artist, src: v.src, duration: v.duration }))));
+    localStorage.setItem('vibestream_hasPermission', 'true');
+    
+    showMsg(`✅ Carregados: ${musicas.length} músicas e ${videos.length} vídeos!`, '#6C63FF');
+    
+    // Esconder tela de permissão e mostrar app
+    document.getElementById('permissionScreen').style.display = 'none';
+    document.getElementById('mainContent').classList.add('show');
+    
+    updateUI();
+  };
+  
+  input.oncancel = () => {
+    btn.innerHTML = '📁 CONCEDER PERMISSÃO';
+    btn.disabled = false;
+    showMsg('⚠️ Permissão cancelada. Toque novamente para acessar suas mídias.', '#FF6584');
+  };
+  
+  input.click();
+}
+
+// Obter duração do áudio
+function getDuration(file) {
+  return new Promise((resolve) => {
+    const temp = new Audio();
+    const url = URL.createObjectURL(file);
+    temp.src = url;
+    temp.addEventListener('loadedmetadata', () => {
+      const mins = Math.floor(temp.duration / 60);
+      const secs = Math.floor(temp.duration % 60);
+      resolve(`${mins}:${secs.toString().padStart(2, '0')}`);
+      URL.revokeObjectURL(url);
+    });
+    temp.addEventListener('error', () => resolve('0:00'));
+    setTimeout(() => resolve('0:00'), 1500);
+  });
+}
+
+// Carregar dados do cache
+function loadCachedData() {
+  const hasPermission = localStorage.getItem('vibestream_hasPermission');
+  if (hasPermission === 'true') {
+    const savedMusics = localStorage.getItem('vibestream_musics');
+    const savedVideos = localStorage.getItem('vibestream_videos');
+    
+    if (savedMusics) musicas = JSON.parse(savedMusics);
+    if (savedVideos) videos = JSON.parse(savedVideos);
+    
+    if (musicas.length > 0 || videos.length > 0) {
+      document.getElementById('permissionScreen').style.display = 'none';
+      document.getElementById('mainContent').classList.add('show');
+      updateUI();
+      showMsg(`📀 ${musicas.length} músicas e ${videos.length} vídeos carregados!`, '#6C63FF');
+      return true;
+    }
+  }
+  return false;
+}
+
+// ==================== UI ====================
+function updateUI() {
+  document.getElementById('musicCount').textContent = musicas.length;
+  document.getElementById('videoCount').textContent = videos.length;
+  renderMusicList();
+  renderVideoList();
+}
+
+function renderMusicList() {
+  const container = document.getElementById('musicList');
+  container.innerHTML = '';
+  
+  if (musicas.length === 0) {
+    container.innerHTML = '<div class="empty-state">🎵 Nenhuma música encontrada</div>';
+    return;
+  }
+  
+  musicas.forEach((m, idx) => {
+    const div = document.createElement('div');
+    div.className = 'media-item';
+    div.onclick = () => playMedia(m, 'music', idx);
+    div.innerHTML = `
+      <div class="media-icon">🎵</div>
+      <div class="media-info">
+        <div class="media-title">${m.title.substring(0, 35)}</div>
+        <div class="media-artist">${m.artist}</div>
+      </div>
+      <div class="media-duration">${m.duration}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderVideoList() {
+  const container = document.getElementById('videoList');
+  container.innerHTML = '';
+  
+  if (videos.length === 0) {
+    container.innerHTML = '<div class="empty-state">🎬 Nenhum vídeo encontrado</div>';
+    return;
+  }
+  
+  videos.forEach((v, idx) => {
+    const div = document.createElement('div');
+    div.className = 'media-item';
+    div.onclick = () => playMedia(v, 'video', idx);
+    div.innerHTML = `
+      <div class="media-icon">🎬</div>
+      <div class="media-info">
+        <div class="media-title">${v.title.substring(0, 35)}</div>
+        <div class="media-artist">${v.artist}</div>
+      </div>
+      <div class="media-duration">${v.duration}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ==================== PLAYER ====================
+function playMedia(media, type, idx) {
+  currentMedia = media;
+  currentType = type;
+  currentIndex = idx;
+  
+  document.getElementById('miniTitle').textContent = media.title;
+  document.getElementById('miniArtist').textContent = media.artist;
+  document.getElementById('miniThumb').textContent = type === 'music' ? '🎵' : '🎬';
+  
+  audio.src = media.src;
+  audio.load();
+  
+  if (isPlaying) audio.play();
+  
+  document.getElementById('floatingPlayer').style.display = 'block';
+}
+
+function closePlayer() {
+  document.getElementById('floatingPlayer').style.display = 'none';
+  audio.pause();
+  isPlaying = false;
+  document.getElementById('miniPlayBtn').textContent = '▶';
+}
+
+function togglePlay() {
+  if (!currentMedia) return;
+  
+  if (isPlaying) {
+    audio.pause();
+    isPlaying = false;
+    document.getElementById('miniPlayBtn').textContent = '▶';
+  } else {
+    audio.play();
+    isPlaying = true;
+    document.getElementById('miniPlayBtn').textContent = '⏸';
+  }
+}
+
+function nextTrack() {
+  const list = currentType === 'music' ? musicas : videos;
+  if (list.length === 0) return;
+  currentIndex = (currentIndex + 1) % list.length;
+  playMedia(list[currentIndex], currentType, currentIndex);
+  if (isPlaying) audio.play();
+}
+
+function prevTrack() {
+  const list = currentType === 'music' ? musicas : videos;
+  if (list.length === 0) return;
+  currentIndex = (currentIndex - 1 + list.length) % list.length;
+  playMedia(list[currentIndex], currentType, currentIndex);
+  if (isPlaying) audio.play();
+}
+
+function expandPlayer() {
+  closeExpandedIfOpen();
+  
+  const expanded = document.createElement('div');
+  expanded.className = 'expanded-player';
+  expanded.id = 'expandedPlayer';
+  expanded.innerHTML = `
+    <div class="expanded-card">
+      <button class="close-expanded" onclick="closeExpandedPlayer()">✕</button>
+      <div class="expanded-art" id="expArt">${currentMedia ? (currentType === 'music' ? '🎵' : '🎬') : '🎵'}</div>
+      <div class="expanded-title" id="expTitle">${currentMedia ? currentMedia.title : 'Nenhuma'}</div>
+      <div class="expanded-artist" id="expArtist">${currentMedia ? currentMedia.artist : 'Selecione uma mídia'}</div>
+      <div class="progress-container">
